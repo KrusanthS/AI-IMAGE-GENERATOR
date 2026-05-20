@@ -20,25 +20,24 @@ const imageSchema = new mongoose.Schema(
     // Base64 encoded image data OR URL from image service
     imageData: {
       type: String,
-      required: [true, "Image data is required"],
+      default: "",
     },
 
-    // Which service was used to generate the image
     generatedBy: {
       type: String,
-      enum: ["huggingface", "placeholder"],
-      default: "huggingface",
+      default: "flux-pollinations",
     },
 
-    // Image dimensions for display purposes
-    width: {
-      type: Number,
-      default: 512,
-    },
-    height: {
-      type: Number,
-      default: 512,
-    },
+    // Identity pipeline fields
+    identityName: { type: String, default: "" },
+    identityDescription: { type: String, default: "" },
+    referenceCount: { type: Number, default: 0 },
+    imageUrl: { type: String, default: "" },
+    jobId: { type: String, default: "" },
+    cacheKey: { type: String, default: "", index: true },
+
+    width: { type: Number, default: 1024 },
+    height: { type: Number, default: 1024 },
   },
   {
     // Automatically add createdAt and updatedAt fields

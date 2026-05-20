@@ -15,6 +15,7 @@ frontend/build/
 # Logs
 *.log
 npm-debug.log*
+backend/server_log.txt
 
 # OS files
 .DS_Store

@@ -12,7 +12,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "";
  */
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 120000, // 2 minute timeout (image generation can be slow)
+  timeout: 180000, // 3 minute timeout (identity pipeline can take 2+ min)
   headers: {
     "Content-Type": "application/json",
   },
@@ -77,18 +77,40 @@ export const getChatById = async (id) => {
 // ─── Image API Functions ──────────────────────────────────────────────────────
 
 /**
- * Generate an AI image from a text prompt
- * @param {string} prompt - Image description
+ * Generate image — returns jobId immediately, then poll for result
  */
 export const generateImage = async (prompt) => {
   const response = await api.post("/api/generate-image", { prompt });
   return response.data;
 };
 
+export const generateIdentityImage = async (name) => {
+  const response = await api.post("/api/generate-identity-image", { name });
+  return response.data;
+};
+
+/**
+ * Poll job status until completed or failed
+ * @param {string} jobId
+ * @param {function} onProgress - called with { progress, step, status }
+ * @param {number} intervalMs - polling interval (default 3s)
+ * @param {number} maxWaitMs - max wait time (default 5 min)
+ */
+export const pollJobStatus = async (jobId, onProgress, intervalMs = 3000, maxWaitMs = 300000) => {
+  const start = Date.now();
+  while (Date.now() - start < maxWaitMs) {
+    await new Promise((r) => setTimeout(r, intervalMs));
+    const response = await api.get(`/api/job/${jobId}`);
+    const job = response.data;
+    if (onProgress) onProgress({ progress: job.progress, step: job.step, status: job.status });
+    if (job.status === "completed") return job;
+    if (job.status === "failed") throw new Error(job.error || "Job failed");
+  }
+  throw new Error("Job timed out after 5 minutes");
+};
+
 /**
  * Get gallery of all generated images
- * @param {number} page - Page number for pagination
- * @param {number} limit - Images per page
  */
 export const getImages = async (page = 1, limit = 12) => {
   const response = await api.get(`/api/images?page=${page}&limit=${limit}`);

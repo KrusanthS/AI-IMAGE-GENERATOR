@@ -1,130 +1,151 @@
 // controllers/imageController.js
-// Handles image generation and retrieval logic
-
-const { generateImage } = require("../services/imageService");
+const jobQueue = require("../services/jobQueue");
+const resultCache = require("../services/resultCache");
 const Image = require("../models/Image");
+const log = require("../services/loggingService");
 
-/**
- * POST /api/generate-image
- * Generate an AI image from a text prompt
- * Body: { prompt: string }
- */
+// POST /api/generate-image  — enqueue job, return jobId immediately
+// POST /api/generate-identity-image — same (backward compat)
 const createImage = async (req, res) => {
+  const userInput = (req.body.prompt || req.body.name || "").trim();
+
+  if (!userInput || userInput.length < 2) {
+    return res.status(400).json({ success: false, error: "Prompt is required" });
+  }
+
   try {
-    const { prompt } = req.body;
-
-    // Validate input
-    if (!prompt || prompt.trim() === "") {
-      return res.status(400).json({
-        success: false,
-        error: "Prompt is required",
+    // Check result cache first — instant response for repeated prompts
+    const cached = await resultCache.get(userInput);
+    if (cached) {
+      log.success("Controller", `Cache hit for: "${userInput.slice(0, 40)}"`);
+      return res.status(200).json({
+        success: true,
+        fromCache: true,
+        data: {
+          imageUrl: cached.imageUrl,
+          isBase64: cached.isBase64,
+          prompt: cached.prompt,
+          identity: cached.identity,
+          referenceCount: cached.referenceCount,
+          generatedBy: cached.generatedBy,
+        },
       });
     }
 
-    if (prompt.trim().length < 3) {
-      return res.status(400).json({
-        success: false,
-        error: "Prompt must be at least 3 characters",
-      });
-    }
+    // Enqueue job — returns immediately with jobId
+    const jobId = jobQueue.enqueue(userInput);
+    const stats = jobQueue.getStats();
 
-    console.log(`📸 Image generation request: "${prompt.trim()}"`);
+    log.info("Controller", `Job ${jobId} enqueued. Queue: ${stats.queued} waiting, ${stats.processing} processing`);
 
-    // Call the image generation service
-    const { imageData, generatedBy } = await generateImage(prompt.trim());
-
-    // Save to MongoDB for gallery history
-    const savedImage = await Image.create({
-      prompt: prompt.trim(),
-      imageData,
-      generatedBy,
-    });
-
-    res.status(201).json({
+    res.status(202).json({
       success: true,
-      data: {
-        _id: savedImage._id,
-        prompt: savedImage.prompt,
-        imageData: savedImage.imageData,
-        generatedBy: savedImage.generatedBy,
-        createdAt: savedImage.createdAt,
-      },
+      jobId,
+      status: "queued",
+      queuePosition: stats.queued,
+      message: "Job queued. Poll /api/job/:jobId for status.",
     });
-  } catch (error) {
-    console.error("Image Controller Error:", error.message);
-    res.status(500).json({
-      success: false,
-      error: error.message || "Failed to generate image",
-    });
+  } catch (err) {
+    log.error("Controller", "Enqueue failed", err);
+    res.status(500).json({ success: false, error: err.message });
   }
 };
 
-/**
- * GET /api/images
- * Retrieve all generated images for the gallery
- * Supports pagination via ?page=1&limit=12
- */
+// GET /api/job/:jobId — poll job status and result
+const getJobStatus = async (req, res) => {
+  const { jobId } = req.params;
+  const job = jobQueue.getJob(jobId);
+
+  if (!job) {
+    return res.status(404).json({ success: false, error: "Job not found" });
+  }
+
+  const response = {
+    success: true,
+    jobId: job.id,
+    status: job.status,
+    progress: job.progress,
+    step: job.step,
+    createdAt: job.createdAt,
+    startedAt: job.startedAt,
+  };
+
+  if (job.status === "completed" && job.result) {
+    // Save to MongoDB on first completion poll
+    try {
+      const existing = await Image.findOne({ jobId: job.id });
+      if (!existing) {
+        const cacheKey = resultCache.hashPrompt(job.userInput);
+        await Image.create({
+          jobId: job.id,
+          prompt: job.result.prompt?.slice(0, 1000) || job.userInput,
+          imageData: job.result.isBase64 ? job.result.imageUrl : "",
+          imageUrl: job.result.isBase64 ? "" : job.result.imageUrl,
+          generatedBy: job.result.generatedBy || "flux-pollinations",
+          identityName: job.result.identity?.name || "",
+          identityDescription: job.result.identity?.description || "",
+          referenceCount: job.result.referenceCount || 0,
+          cacheKey,
+        });
+      }
+    } catch (err) {
+      log.warn("Controller", `MongoDB save failed: ${err.message}`);
+    }
+
+    response.data = {
+      imageUrl: job.result.imageUrl,
+      isBase64: job.result.isBase64,
+      prompt: job.result.prompt,
+      identity: job.result.identity,
+      referenceCount: job.result.referenceCount,
+      generatedBy: job.result.generatedBy,
+    };
+  }
+
+  if (job.status === "failed") {
+    response.error = job.error;
+  }
+
+  res.status(200).json(response);
+};
+
+// GET /api/queue/stats — queue health
+const getQueueStats = async (req, res) => {
+  res.status(200).json({ success: true, stats: jobQueue.getStats() });
+};
+
+// GET /api/images
 const getImages = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 12;
-    const skip = (page - 1) * limit;
-
-    // Get images sorted by newest first
     const images = await Image.find({})
-      .select("prompt imageData generatedBy createdAt")
+      .select("prompt imageData imageUrl identityName generatedBy createdAt referenceCount")
       .sort({ createdAt: -1 })
-      .skip(skip)
+      .skip((page - 1) * limit)
       .limit(limit);
 
-    // Get total count for pagination
     const total = await Image.countDocuments();
-
     res.status(200).json({
       success: true,
       data: images,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit),
-      },
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     });
-  } catch (error) {
-    console.error("Get Images Error:", error.message);
-    res.status(500).json({
-      success: false,
-      error: "Failed to retrieve images",
-    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: "Failed to retrieve images" });
   }
 };
 
-/**
- * DELETE /api/images/:id
- * Remove an image from the gallery
- */
+// DELETE /api/images/:id
 const deleteImage = async (req, res) => {
   try {
     const image = await Image.findByIdAndDelete(req.params.id);
-
-    if (!image) {
-      return res.status(404).json({
-        success: false,
-        error: "Image not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Image deleted successfully",
-    });
-  } catch (error) {
-    console.error("Delete Image Error:", error.message);
-    res.status(500).json({
-      success: false,
-      error: "Failed to delete image",
-    });
+    if (!image) return res.status(404).json({ success: false, error: "Image not found" });
+    res.status(200).json({ success: true, message: "Deleted" });
+  } catch (err) {
+    res.status(500).json({ success: false, error: "Failed to delete image" });
   }
 };
 
-module.exports = { createImage, getImages, deleteImage };
+const createIdentityImage = createImage;
+module.exports = { createImage, createIdentityImage, getJobStatus, getQueueStats, getImages, deleteImage };

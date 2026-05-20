@@ -1,21 +1,27 @@
 // routes/imageRoutes.js
-// Express router for image generation endpoints
-
 const express = require("express");
 const router = express.Router();
 const {
   createImage,
+  createIdentityImage,
+  getJobStatus,
+  getQueueStats,
   getImages,
   deleteImage,
 } = require("../controllers/imageController");
 
-// POST /api/generate-image - Generate new image from prompt
+// Image generation — returns jobId immediately (async)
 router.post("/generate-image", createImage);
+router.post("/generate-identity-image", createIdentityImage);
 
-// GET /api/images - Get gallery of all generated images
+// Job status polling
+router.get("/job/:jobId", getJobStatus);
+
+// Queue health
+router.get("/queue/stats", getQueueStats);
+
+// Gallery
 router.get("/images", getImages);
-
-// DELETE /api/images/:id - Delete an image
 router.delete("/images/:id", deleteImage);
 
 module.exports = router;

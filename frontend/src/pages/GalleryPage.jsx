@@ -42,15 +42,16 @@ const GalleryPage = () => {
     }
   };
 
+  // Resolve display src — prefer public URL, fall back to base64
+  const getImageSrc = (image) => image.imageUrl || image.imageData || "";
+
   const handleDownload = (image, e) => {
-    e?.stopPropagation(); // Don't open lightbox when clicking download
+    e?.stopPropagation();
     const link = document.createElement("a");
-    link.href = image.imageData;
-    const filename = `ai-${image.prompt
-      .replace(/[^a-z0-9]/gi, "-")
-      .toLowerCase()
-      .slice(0, 30)}.png`;
-    link.download = filename;
+    link.href = getImageSrc(image);
+    link.download = `ai-${(image.identityName || image.prompt)
+      .replace(/[^a-z0-9]/gi, "-").toLowerCase().slice(0, 30)}.png`;
+    link.target = "_blank";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -144,8 +145,8 @@ const GalleryPage = () => {
               >
                 <div className="gallery-card__image-wrapper">
                   <img
-                    src={image.imageData}
-                    alt={image.prompt}
+                    src={getImageSrc(image)}
+                    alt={image.identityName || image.prompt}
                     loading="lazy"
                   />
                   {/* Overlay with action buttons */}
@@ -170,19 +171,17 @@ const GalleryPage = () => {
 
                 {/* Card info */}
                 <div className="gallery-card__footer">
-                  <p className="gallery-card__prompt">{image.prompt}</p>
+                  <p className="gallery-card__prompt">
+                    {image.identityName ? `🎭 ${image.identityName}` : image.prompt}
+                  </p>
                   <div className="gallery-card__meta">
-                    <span className="gallery-card__date">
-                      {formatDate(image.createdAt)}
-                    </span>
-                    <span
-                      className={`gallery-card__badge ${
-                        image.generatedBy === "huggingface"
-                          ? "gallery-card__badge--hf"
-                          : "gallery-card__badge--placeholder"
-                      }`}
-                    >
-                      {image.generatedBy === "huggingface" ? "🤗 HF" : "Demo"}
+                    <span className="gallery-card__date">{formatDate(image.createdAt)}</span>
+                    <span className="gallery-card__badge gallery-card__badge--hf">
+                      {image.generatedBy?.includes("instantid") ? "🧠 InstantID"
+                        : image.generatedBy?.includes("pollinations") ? "⚡ FLUX"
+                        : image.generatedBy?.includes("sdxl") ? "🎨 SDXL"
+                        : image.generatedBy?.includes("flux") ? "⚡ FLUX"
+                        : "🤗 HF"}
                     </span>
                   </div>
                 </div>
@@ -238,8 +237,8 @@ const GalleryPage = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={selectedImage.imageData}
-              alt={selectedImage.prompt}
+              src={getImageSrc(selectedImage)}
+              alt={selectedImage.identityName || selectedImage.prompt}
               className="lightbox__image"
             />
             <div className="lightbox__footer">
