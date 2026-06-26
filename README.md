@@ -1,221 +1,179 @@
 # ✦ AI Studio — MERN Stack AI App
 
-A full-stack AI web application with chat and image generation, built with the MERN stack (MongoDB, Express, React, Node.js).
+A full-stack AI web application with advanced chat capabilities and image generation, built meticulously from scratch using the MERN stack (MongoDB, Express, React, Node.js).
 
-## Features
+## 🌟 Features
 
-- 💬 **AI Chat** — Conversational AI powered by Google Gemini 1.5 Flash
-- 🎨 **Image Generation** — Text-to-image via Hugging Face (Stable Diffusion XL)
-- 🖼️ **Image Gallery** — Browse, download, and delete generated images
-- 📱 **Responsive Design** — Works on mobile, tablet, and desktop
-- 🌙 **Dark Theme** — Professional dark UI with smooth animations
-
----
-
-## Tech Stack
-
-| Layer     | Technology                    |
-|-----------|-------------------------------|
-| Frontend  | React 18, React Router, Axios |
-| Backend   | Node.js, Express.js           |
-| Database  | MongoDB Atlas (Mongoose)      |
-| AI Chat   | Google Gemini API             |
-| AI Images | Hugging Face Inference API    |
-| Styling   | Vanilla CSS (no frameworks)   |
+- **💬 Interactive AI Chat**: Conversational AI powered by the Google Gemini API (Gemini 1.5 Flash).
+- **🎨 AI Image Generation**: Text-to-image generation via Hugging Face Inference API and Pollinations.
+- **🖼️ Image Gallery**: Browse, view, and delete generated images, stored securely in MongoDB.
+- **📱 Responsive Design**: Works seamlessly across mobile, tablet, and desktop screens.
+- **🌙 Modern Dark UI**: Professional dark theme with sleek, smooth micro-animations.
+- **⚙️ Background Job Queue**: Efficient image generation with a background queuing system and status polling.
 
 ---
 
-## Project Structure
+## 🛠️ Technology Stack
 
-```
+| Component | Technology | Description |
+|-----------|------------|-------------|
+| **Frontend** | React 18, Vite | UI built with React and bundled via Vite for lightning-fast HMR. |
+| **Backend** | Node.js, Express | REST API and job queue handling. |
+| **Database** | MongoDB Atlas (Mongoose) | Cloud database for storing chat history and image metadata. |
+| **AI (Chat)** | Google Gemini API | Handles natural language processing and conversations. |
+| **AI (Images)**| Hugging Face | Generates high-quality images from text prompts. |
+| **Styling** | Vanilla CSS | Custom, framework-free CSS with CSS Variables. |
+
+---
+
+## 📂 Project Structure
+
+```text
 mern-ai-app/
-├── frontend/                  # React frontend
+├── frontend/                  # React + Vite Frontend
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── Layout.jsx     # App wrapper with sidebar
-│   │   │   ├── Sidebar.jsx    # Navigation + chat history
-│   │   │   ├── Message.jsx    # Chat message bubble
-│   │   │   └── Spinner.jsx    # Loading spinner
-│   │   ├── pages/
-│   │   │   ├── ChatPage.jsx   # Chat interface
-│   │   │   ├── ImageGenPage.jsx # Image generation
-│   │   │   └── GalleryPage.jsx  # Image gallery
-│   │   ├── services/
-│   │   │   └── api.js         # Axios API calls
-│   │   ├── styles/            # CSS files
-│   │   ├── App.jsx            # Router setup
-│   │   └── main.jsx           # Entry point
-│   ├── index.html
-│   └── vite.config.js
+│   │   ├── components/        # Reusable UI components (Layout, Sidebar, Message)
+│   │   ├── pages/             # Route pages (ChatPage, ImageGenPage, GalleryPage)
+│   │   ├── services/          # API integration (Axios)
+│   │   ├── styles/            # Vanilla CSS stylesheets
+│   │   ├── App.jsx            # React Router and main app structure
+│   │   └── main.jsx           # React DOM rendering entry point
+│   └── vite.config.js         # Vite configuration (Proxy setup)
 │
-└── backend/                   # Express backend
-    ├── config/
-    │   └── db.js              # MongoDB connection
-    ├── controllers/
-    │   ├── chatController.js  # Chat logic
-    │   └── imageController.js # Image logic
-    ├── models/
-    │   ├── Chat.js            # Chat schema
-    │   └── Image.js           # Image schema
-    ├── routes/
-    │   ├── chatRoutes.js      # /api/chat routes
-    │   └── imageRoutes.js     # /api/images routes
-    ├── services/
-    │   ├── geminiService.js   # Gemini AI integration
-    │   └── imageService.js    # HuggingFace integration
-    └── server.js              # Express entry point
+├── backend/                   # Node.js + Express Backend
+│   ├── config/                # Database configuration (db.js)
+│   ├── controllers/           # Route logic (chatController, imageController)
+│   ├── models/                # Mongoose schemas (Chat, Image)
+│   ├── routes/                # Express API routes
+│   ├── services/              # External API services and Job Queue
+│   └── server.js              # Entry point for the Express server
+└── package.json               # Root package for concurrently running servers
 ```
 
 ---
 
-## Quick Start (Local Development)
+## 🚀 Step-by-Step Setup Guide (From Scratch)
 
-### Step 1: Get API Keys
+Follow these instructions to get the application running perfectly on your local machine.
 
-1. **MongoDB Atlas** — [mongodb.com/atlas](https://www.mongodb.com/atlas)
-   - Create a free cluster
-   - Get your connection string
+### Step 1: Prerequisites
+Ensure you have the following installed on your machine:
+- [Node.js](https://nodejs.org/) (v18 or higher recommended)
+- [Git](https://git-scm.com/)
+- A code editor like [VS Code](https://code.visualstudio.com/)
 
-2. **Google Gemini** — [aistudio.google.com](https://aistudio.google.com/)
-   - Click "Get API Key"
-   - Copy the key
+### Step 2: Acquire API Keys
+You will need three free accounts/keys for the AI and Database services:
+1. **MongoDB Atlas**
+   - Go to [mongodb.com/atlas](https://www.mongodb.com/atlas) and create a free cluster.
+   - Get your connection string (looks like `mongodb+srv://<username>:<password>@cluster0...`).
+2. **Google Gemini API**
+   - Go to [Google AI Studio](https://aistudio.google.com/).
+   - Click "Get API Key" and generate a new key.
+3. **Hugging Face API (Optional but recommended)**
+   - Go to [Hugging Face Settings](https://huggingface.co/settings/tokens).
+   - Create a free account and generate a "Read" Access Token.
 
-3. **Hugging Face** — [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
-   - Create a free account
-   - Generate a Read token
-
-### Step 2: Clone and Install
+### Step 3: Clone and Install Dependencies
+Open your terminal and run the following commands:
 
 ```bash
-# Clone the repo
-git clone https://github.com/yourusername/mern-ai-app.git
+# 1. Clone the repository
+git clone <your-repository-url>
 cd mern-ai-app
 
-# Install all dependencies at once
+# 2. Install all dependencies (Root, Backend, and Frontend)
 npm run install-all
 ```
+*(If the above script fails on your OS, you can manually run `npm install` inside the root, `backend`, and `frontend` folders).*
 
-Or install manually:
-```bash
-# Root
-npm install
+### Step 4: Configure Environment Variables
 
-# Backend
-cd backend && npm install
+You need to set up environment variables for both the backend and frontend.
 
-# Frontend
-cd frontend && npm install
-```
-
-### Step 3: Configure Environment Variables
-
-**Backend** — Create `backend/.env`:
+**1. Backend Configuration**
+Create a new file named `.env` inside the `backend/` directory:
 ```env
-MONGODB_URI=mongodb+srv://<user>:<pass>@cluster0.xxxxx.mongodb.net/mern-ai-app
-GEMINI_API_KEY=AIza...
-HUGGINGFACE_API_TOKEN=hf_...
-PORT=5000
+# backend/.env
+MONGODB_URI=mongodb+srv://<your_username>:<your_password>@cluster0.xxxxx.mongodb.net/mern-ai-app
+GEMINI_API_KEY=your_gemini_api_key_here
+HUGGINGFACE_API_TOKEN=your_huggingface_token_here
+PORT=5001
 CLIENT_URL=http://localhost:5173
 ```
+*(Replace the placeholder values with your actual keys).*
 
-**Frontend** — Create `frontend/.env` (optional for dev):
+**2. Frontend Configuration**
+Create a new file named `.env` inside the `frontend/` directory (Optional for local development due to Vite proxy, but recommended):
 ```env
-VITE_API_URL=http://localhost:5000
+# frontend/.env
+VITE_API_URL=http://localhost:5001
 ```
 
-### Step 4: Run the App
+### Step 5: Start the Application
+
+You can start both the frontend and backend servers simultaneously from the root directory:
 
 ```bash
-# Option A: Run both servers simultaneously (from root)
+# Run this from the root 'mern-ai-app' directory
 npm run dev
-
-# Option B: Run separately
-# Terminal 1 - Backend:
-cd backend && npm run dev
-
-# Terminal 2 - Frontend:
-cd frontend && npm run dev
 ```
 
-Visit: **http://localhost:5173**
+Alternatively, you can run them in separate terminal windows:
+- **Terminal 1 (Backend):** `cd backend && npm run dev`
+- **Terminal 2 (Frontend):** `cd frontend && npm run dev`
+
+### Step 6: View the App
+Open your browser and navigate to:
+**http://localhost:5173**
+
+You are now ready to chat with the AI and generate images! 🎉
 
 ---
 
-## API Endpoints
+## 📡 API Reference
 
-| Method | Endpoint              | Description                    |
-|--------|-----------------------|--------------------------------|
-| POST   | /api/chat             | Send chat message to Gemini    |
-| GET    | /api/chat/history     | Get all chat sessions          |
-| GET    | /api/chat/:id         | Get specific chat session      |
-| POST   | /api/generate-image   | Generate image from prompt     |
-| GET    | /api/images           | Get gallery images (paginated) |
-| DELETE | /api/images/:id       | Delete an image                |
+### Chat Endpoints
+- `POST /api/chat` - Send a message and get an AI response.
+- `GET /api/chat/history` - Retrieve all saved chat sessions.
+- `GET /api/chat/:id` - Retrieve a specific chat session's messages.
+
+### Image Endpoints
+- `POST /api/generate-image` - Submits a prompt to the image generation queue. Returns a `jobId`.
+- `GET /api/job/:jobId` - Polls the status of an image generation job.
+- `GET /api/queue/stats` - Gets the current status of the background job queue.
+- `GET /api/images` - Retrieves the gallery of generated images (supports pagination).
+- `DELETE /api/images/:id` - Deletes a specific image from the database.
 
 ---
 
-## Deployment
+## 🌐 Deployment Instructions
 
-### Backend → Render.com (Free Tier)
-
-1. Push your code to GitHub
-2. Go to [render.com](https://render.com) → **New Web Service**
-3. Connect your GitHub repo
-4. Configure:
+### Backend (Render - Free Tier)
+1. Push your repository to GitHub.
+2. Log in to [Render](https://render.com) and click **New Web Service**.
+3. Connect your GitHub repository.
+4. Settings:
    - **Root Directory**: `backend`
    - **Build Command**: `npm install`
    - **Start Command**: `node server.js`
-5. Add Environment Variables in Render dashboard:
-   - `MONGODB_URI`
-   - `GEMINI_API_KEY`
-   - `HUGGINGFACE_API_TOKEN`
-   - `CLIENT_URL` = your Vercel URL (set after frontend deploy)
-6. Deploy!
+5. Add the environment variables (`MONGODB_URI`, `GEMINI_API_KEY`, `HUGGINGFACE_API_TOKEN`).
+6. Click **Deploy Web Service**.
 
-### Frontend → Vercel (Free Tier)
-
-1. Go to [vercel.com](https://vercel.com) → **New Project**
-2. Import your GitHub repo
-3. Configure:
+### Frontend (Vercel - Free Tier)
+1. Log in to [Vercel](https://vercel.com) and click **Add New Project**.
+2. Import your GitHub repository.
+3. Settings:
    - **Root Directory**: `frontend`
+   - **Framework Preset**: `Vite`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-4. Add Environment Variable:
-   - `VITE_API_URL` = your Render backend URL (e.g. `https://mern-ai-server.onrender.com`)
-5. Deploy!
+4. Add the environment variable `VITE_API_URL` and set it to your Render backend URL (e.g., `https://your-backend.onrender.com`).
+5. Click **Deploy**.
 
-> **Important**: After deploying both, update `CLIENT_URL` in Render with your Vercel URL to fix CORS.
-
----
-
-## Environment Variables Reference
-
-### Server (`backend/.env`)
-
-| Variable              | Required | Description                        |
-|-----------------------|----------|------------------------------------|
-| `MONGODB_URI`         | ✅ Yes   | MongoDB Atlas connection string     |
-| `GEMINI_API_KEY`      | ✅ Yes   | Google AI Studio API key            |
-| `HUGGINGFACE_API_TOKEN` | Optional | HF token for real image generation |
-| `PORT`                | No       | Server port (default: 5000)         |
-| `CLIENT_URL`          | ✅ Yes   | Frontend URL for CORS               |
-
-### Client (`frontend/.env`)
-
-| Variable      | Description                        |
-|---------------|------------------------------------|
-| `VITE_API_URL` | Backend URL (empty in dev = proxy) |
+> **Note**: After deploying the frontend, go back to Render and update the `CLIENT_URL` environment variable to match your new Vercel domain to prevent CORS errors.
 
 ---
 
-## Notes
-
-- **Image Generation**: Without a Hugging Face token, a gradient placeholder is shown. Add the `HUGGINGFACE_API_TOKEN` for real AI images.
-- **HF Model Loading**: The free tier may show "model loading" errors for ~30 seconds on first use — just retry.
-- **Render Free Tier**: The backend may sleep after 15 minutes of inactivity and take ~30 seconds to wake up.
-
----
-
-## License
-
-MIT — Free to use and modify
+## 📜 License
+This project is licensed under the MIT License. Feel free to use and modify it for your own purposes!
